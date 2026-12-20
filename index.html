@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>PR Social Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f31;--muted:#9eabc0;--line:#2a3850;--accent:#6ee7b7;--red:#fca5a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px;max-width:760px;margin:auto}
+h1{font-size:24px;margin:4px 0}p{color:var(--muted);line-height:1.6}.sub{font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#0d1728;border-radius:12px;padding:12px;text-align:center}.num{font-size:20px;font-weight:700;color:var(--accent)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1728;color:white;font-size:15px}
+button,.open{border:0;border-radius:10px;padding:11px 13px;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.primary{background:var(--accent);color:#092016;width:100%;margin-top:12px}.secondary{background:#26364e;color:white}.bad{background:#4a2730;color:#ffd7dc}.good{background:#164638;color:#c9ffea}
+.task{border-top:1px solid var(--line);padding:13px 0}.task:first-child{border:0}.tasktop{display:flex;justify-content:space-between;gap:8px;align-items:center}.pill{font-size:11px;color:#cbd5e1;background:#26364e;padding:4px 8px;border-radius:30px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.actions button{flex:1}.muted{color:var(--muted);font-size:12px}.empty{text-align:center;color:var(--muted);padding:20px}
+</style></head>
+<body>
+<h1>🤖 PR Social Assistant</h1>
+<p class="sub">مساعد لتنظيم المهام وفتح روابطها وتتبع النتائج. لا ينفذ المتابعات أو الإعجابات تلقائياً ولا يضغط تأكيد نيابةً عنك.</p>
+<div class="panel stats">
+ <div class="stat"><div class="num" id="count">0</div><div class="muted">المهام</div></div>
+ <div class="stat"><div class="num" id="done">0</div><div class="muted">ناجحة</div></div>
+ <div class="stat"><div class="num" id="earned">$0.0000</div><div class="muted">المكافآت المقدرة</div></div>
+</div>
+<div class="panel">
+ <h3 style="margin-top:0">إضافة مهمة</h3>
+ <label>المنصة</label><select id="platform"><option>Instagram</option><option>TikTok</option><option>YouTube</option><option>X</option><option>أخرى</option></select>
+ <label>نوع المهمة</label><select id="kind"><option>متابعة Follow</option><option>إعجاب Like</option><option>اشتراك Subscribe</option><option>مشاهدة</option><option>أخرى</option></select>
+ <label>رابط المهمة (اختياري)</label><input id="url" type="url" placeholder="https://...">
+ <label>المكافأة بالدولار</label><input id="reward" type="number" min="0" step="0.0001" placeholder="0.0024">
+ <button class="primary" id="add">إضافة إلى القائمة</button>
+</div>
+<div class="panel">
+ <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">قائمة المهام</h3><button class="secondary" id="clear">مسح الكل</button></div>
+ <div id="tasks"><div class="empty">ما كايناش مهام. زِد أول مهمة من الفوق.</div></div>
+</div>
+<p class="muted">البيانات كتتحفظ محلياً فالمتصفح على نفس الهاتف. المكافآت تقديرية؛ الرصيد الحقيقي كيبقى هو اللي كيبينو PR.SOCIAL بعد المراجعة. ما تدخلش كلمات السر أو رموز التحقق هنا.</p>
+<script>
+const $=id=>document.getElementById(id);let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem('prsa_tasks')||'[]')}catch(e){}
+function save(){localStorage.setItem('prsa_tasks',JSON.stringify(tasks));render()}
+function safeUrl(s){try{let u=new URL(s);return ['http:','https:'].includes(u.protocol)?u.href:null}catch(e){return null}}
+function render(){
+ $('count').textContent=tasks.length;
+ $('done').textContent=tasks.filter(t=>t.status==='ناجحة').length;
+ const sum=tasks.filter(t=>t.status==='ناجحة').reduce((a,t)=>a+t.reward,0);
+ $('earned').textContent='$'+sum.toFixed(4);
+ const box=$('tasks');box.innerHTML='';
+ if(!tasks.length){box.innerHTML='<div class="empty">ما كايناش مهام. زِد أول مهمة من الفوق.</div>';return}
+ tasks.forEach((t,i)=>{
+  const el=document.createElement('div');el.className='task';
+  const top=document.createElement('div');top.className='tasktop';
+  const title=document.createElement('strong');title.textContent=t.platform+' • '+t.kind;
+  const pill=document.createElement('span');pill.className='pill';pill.textContent=t.status;
+  top.append(title,pill);el.append(top);
+  const info=document.createElement('div');info.className='muted';info.textContent='المكافأة: $'+t.reward.toFixed(4);el.append(info);
+  const actions=document.createElement('div');actions.className='actions';
+  if(t.url){const a=document.createElement('a');a.className='open secondary';a.textContent='فتح الرابط';a.href=t.url;a.target='_blank';a.rel='noopener';actions.append(a)}
+  [['ناجحة','good'],['فاشلة','bad'],['تخطي','secondary']].forEach(([s,c])=>{const b=document.createElement('button');b.className=c;b.textContent=s;b.onclick=()=>{t.status=s;save()};actions.append(b)});
+  const del=document.createElement('button');del.className='secondary';del.textContent='حذف';del.onclick=()=>{tasks.splice(i,1);save()};actions.append(del);
+  el.append(actions);box.append(el);
+ });
+}
+$('add').onclick=()=>{
+ const reward=Number($('reward').value);const url=$('url').value.trim();
+ if(!Number.isFinite(reward)||reward<0){alert('دخل مكافأة صحيحة');return}
+ if(url&&!safeUrl(url)){alert('الرابط غير صالح؛ استعمل رابط http أو https');return}
+ tasks.unshift({platform:$('platform').value,kind:$('kind').value,url,reward,status:'قيد الانتظار'});
+ $('url').value='';$('reward').value='';save();
+};
+$('clear').onclick=()=>{if(confirm('واش متأكد باغي تمسح جميع المهام؟')){tasks=[];save()}};
+render();
+</script></body></html>
